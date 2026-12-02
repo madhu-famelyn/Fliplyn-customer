@@ -5,7 +5,7 @@ import { updateUserStatus } from "../../Service";
 import Layout from "../SideBar/Layout";
 import AddMemberModal from "./AddMemberModel";
 import UpdateExcelModal from "./UpdateExcelModal";
-import { getWalletGroupsByHrId, getHrGroupMemberBalances } from "../Dashboard/Service";
+import { getWalletGroupByHrId, getHrGroupMemberBalances } from "../Dashboard/Service";
 import OrdersModal from "./OrdersPage";
 import {
   AiOutlineHistory,
@@ -39,19 +39,15 @@ const EmployeesPage = () => {
       if (hr?.id && token) {
         try {
           setLoading(true);
-          const groups = await getWalletGroupsByHrId(hr.id, token);
-          const foundGroup = groups.find(
-            (g) => g.id.toString() === groupId
-          );
-          setGroup(foundGroup || null);
+          const [foundGroup, members] = await Promise.all([
+            getWalletGroupByHrId(hr.id, groupId, token),
+            getHrGroupMemberBalances(groupId, token),
+          ]);
+          setGroup(foundGroup);
           setEmployees(normalizeUsers(foundGroup?.users || []));
-
-          if (foundGroup) {
-            const members = await getHrGroupMemberBalances(groupId, token);
-            setBalances(
-              members.reduce((acc, m) => (m.user_id ? { ...acc, [m.user_id]: m } : acc), {})
-            );
-          }
+          setBalances(
+            members.reduce((acc, m) => (m.user_id ? { ...acc, [m.user_id]: m } : acc), {})
+          );
         } catch (err) {
           console.error("❌ Failed to fetch employees:", err);
         } finally {

@@ -39,7 +39,8 @@ export default function StallSalesReport() {
   const [sortBy, setSortBy] = useState("stall");
   const [submitted, setSubmitted] = useState(false);
   const [includeEmail, setIncludeEmail] = useState(false);
-  const [initialCompanies, setInitialCompanies] = useState([]);
+  const [domainCompanies, setDomainCompanies] = useState([]);
+  const [hasGenerated, setHasGenerated] = useState(false);
 
   // Fetch stalls
   useEffect(() => {
@@ -60,27 +61,21 @@ export default function StallSalesReport() {
     fetchStalls();
   }, [user]);
 
-  // Fetch initial companies list from HRs
+  // Fetch all company domains (same keys used to filter orders by company)
   useEffect(() => {
-    if (!user?.building_id) return;
-
-    const fetchInitialCompanies = async () => {
+    const fetchCompanyDomains = async () => {
       try {
         const res = await axios.get(
-          `https://admin-aged-field-2794.fly.dev/hr/building/${user.building_id}`
+          "https://admin-aged-field-2794.fly.dev/company-domains/"
         );
-        const hrList = res.data?.hrs || [];
-        const uniqueCompanies = Array.from(
-          new Set(hrList.map((hr) => hr.company).filter(Boolean))
-        );
-        setInitialCompanies(uniqueCompanies);
+        setDomainCompanies(res.data || []);
       } catch (err) {
-        console.error("Failed to fetch initial companies:", err);
+        console.error("Failed to fetch company domains:", err);
       }
     };
 
-    fetchInitialCompanies();
-  }, [user]);
+    fetchCompanyDomains();
+  }, []);
 
   // Fetch orders
   useEffect(() => {
@@ -189,6 +184,13 @@ export default function StallSalesReport() {
     fetchOrders();
   }, [user, stalls, submitted, filter, customRange, selectedStallId]);
 
+  // Once a report has been generated, outlet/date changes refresh it automatically
+  useEffect(() => {
+    if (!hasGenerated || !filter) return;
+    if (filter === "custom" && (!customRange.start || !customRange.end)) return;
+    setSubmitted(true);
+  }, [hasGenerated, selectedStallId, filter, customRange]);
+
   // Extract company name from email
   const getCompanyName = (email) => {
     if (!email || !email.includes("@")) return "Unknown";
@@ -200,19 +202,16 @@ export default function StallSalesReport() {
   // Get all unique companies for dropdown
   const companies = Array.from(
     new Set([
-      ...initialCompanies,
+      ...domainCompanies,
       ...orders.map((o) => getCompanyName(o.user_email))
     ])
-  );
+  ).sort();
 
-  // Apply company + payment filters
+  // Apply company + payment filters (company is matched on the same key shown in the dropdown)
   const filteredOrders = orders.filter((order) => {
-    const orderEmail = (order.user_email || "").toLowerCase();
-    const targetComp = companyFilter.toLowerCase();
     const companyMatch =
       companyFilter === "all" ||
-      getCompanyName(order.user_email).toLowerCase() === targetComp ||
-      orderEmail.includes(targetComp);
+      getCompanyName(order.user_email).toLowerCase() === companyFilter.toLowerCase();
     const paymentMatch =
       paymentFilter === "all" ||
       order.paymentType === paymentFilter ||
@@ -267,6 +266,7 @@ export default function StallSalesReport() {
       alert("Please select both start and end dates for custom range.");
       return;
     }
+    setHasGenerated(true);
     setSubmitted(true);
   };
 

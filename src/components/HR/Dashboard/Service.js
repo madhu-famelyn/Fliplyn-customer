@@ -24,6 +24,22 @@ export const getWalletGroupsByHrId = async (hrId, token) => {
   }
 };
 
+// ✅ Fetch a single wallet group for an HR (used by the group detail page)
+export const getWalletGroupByHrId = async (hrId, groupId, token) => {
+  try {
+    const response = await axios.get(`${API_BASE}hr/get-wallet/${hrId}/${groupId}`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    const data = response.data;
+    return Array.isArray(data) ? data[0] || null : null;
+  } catch (error) {
+    console.error("❌ Failed to fetch wallet group:", error);
+    return null;
+  }
+};
+
 // ✅ Read-only balance summary for the logged-in HR's wallet groups
 export const getHrGroupBalances = async (token) => {
   try {

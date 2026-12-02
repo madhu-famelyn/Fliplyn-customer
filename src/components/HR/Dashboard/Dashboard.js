@@ -24,10 +24,11 @@ const Dashboard = () => {
       if (hr?.id && token) {
         try {
           setLoading(true);
-          const groups = await getWalletGroupsByHrId(hr.id, token);
+          const [groups, balanceList] = await Promise.all([
+            getWalletGroupsByHrId(hr.id, token),
+            getHrGroupBalances(token),
+          ]);
           setWalletGroups(groups);
-
-          const balanceList = await getHrGroupBalances(token);
           setBalances(
             balanceList.reduce((acc, b) => ({ ...acc, [b.group_id]: b }), {})
           );
