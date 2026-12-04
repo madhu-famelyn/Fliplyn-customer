@@ -288,6 +288,7 @@ export default function WalletGroupMembers() {
                     <th>Phone</th>
                     <th>Status</th>
                     <th className="num">Group balance</th>
+                    <th className="num">Spent</th>
                     <th className="num">Own balance</th>
                     <th className="num">Total</th>
                     <th>Expires</th>
@@ -295,8 +296,11 @@ export default function WalletGroupMembers() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredMembers.map((m, i) => (
-                    <tr key={m.user_id || m.email || i} className={m.is_active ? "" : "inactive"}>
+                  {filteredMembers.map((m, i) => {
+                    // Generate a unique key: use user_id if available, else combine email+index to ensure uniqueness
+                    const uniqueKey = m.user_id || `${m.email}-${i}`;
+                    return (
+                      <tr key={uniqueKey} className={m.is_active ? "" : "inactive"}>
                       <td>{m.name || "—"}</td>
                       <td>{m.email || "—"}</td>
                       <td>{m.phone || "—"}</td>
@@ -308,6 +312,7 @@ export default function WalletGroupMembers() {
                       {m.has_wallet ? (
                         <>
                           <td className="num">{formatMoney(m.group_balance)}</td>
+                          <td className="num">{formatMoney(m.spent_balance)}</td>
                           <td className="num">{formatMoney(m.own_balance)}</td>
                           <td className="num strong">{formatMoney(m.total_balance)}</td>
                           <td>{formatExpiry(m.expiry_at)}</td>
@@ -343,7 +348,7 @@ export default function WalletGroupMembers() {
                         </>
                       ) : (
                         <>
-                          <td colSpan={4} className="muted">
+                          <td colSpan={5} className="muted">
                             {m.user_id ? "No wallet yet" : "Not registered yet"}
                           </td>
                           <td>
@@ -364,7 +369,8 @@ export default function WalletGroupMembers() {
                         </>
                       )}
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

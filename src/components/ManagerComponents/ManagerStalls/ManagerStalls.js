@@ -21,19 +21,33 @@ import "./ManagerStalls.css";
 const ACTION_BUTTONS = [
   { label: "Combo Approvals", route: "/om-combo-approvals", icon: "🍱" },
   { label: "Add Refund", route: "/add-refund", icon: "↩" },
-  { label: "View Sales", route: "/view-sales", icon: "📊" },
   { label: "Add Stall", route: "/add-stall", icon: "＋" },
   { label: "Add Wallet", route: "/wallet-add-mng", icon: "💳" },
   { label: "Wallet Groups", route: "/om-wallet-groups", icon: "💼" },
-  { label: "Add Vendor", route: "/manager-view-vendors", icon: "🤝" },
-  { label: "Add Item", route: "/add-item-manager", icon: "🍽" },
-  { label: "Add Category", route: "/add-category", icon: "🏷" },
-  { label: "Sales Summary", route: "/sales-summary-om", icon: "📈" },
-  { label: "Daily Summary Report", route: "/daily-order-summary", icon: "📑" },
-  { label: "Gowra Report", route: "/daily-summary-report", icon: "🗓" },
   { label: "B2C Transactions", route: "/b2c-transactions", icon: "🛒" },
   { label: "Menu List", route: "/om-menu-list", icon: "📋" },
   { label: "Account", route: "/management/dashboard", icon: "💼" },
+];
+
+const ACTION_GROUPS = [
+  {
+    key: "sales",
+    label: "Sales",
+    icon: "💰",
+    items: [
+      { label: "View Sales", route: "/view-sales", icon: "📊" },
+      { label: "Sales Summary", route: "/sales-summary-om", icon: "📈" },
+    ],
+  },
+  {
+    key: "reports",
+    label: "Reports",
+    icon: "📁",
+    items: [
+      { label: "Daily Summary Report", route: "/daily-order-summary", icon: "📑" },
+      { label: "Gowra Report", route: "/daily-summary-report", icon: "🗓" },
+    ],
+  },
 ];
 
 const formatFloor = (floor) => (/^\d+$/.test(floor.trim()) ? `Floor ${floor.trim()}` : floor);
@@ -74,6 +88,7 @@ export default function ManagerEditStall() {
   const [toastMessage, setToastMessage] = useState(null);
   const [alertModal, setAlertModal] = useState(null);
   const [isActionsMenuOpen, setIsActionsMenuOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState({});
   const actionsMenuRef = useRef(null);
 
   const [formData, setFormData] = useState({
@@ -701,6 +716,35 @@ export default function ManagerEditStall() {
                 <span className="mgr-dropdown-icon">⚡</span>
                 <span className="mgr-dropdown-label">Power Switch Group</span>
               </button>
+
+              {ACTION_GROUPS.map(({ key, label, icon, items }) => {
+                const isOpen = !!openGroups[key];
+                return (
+                  <React.Fragment key={key}>
+                    <button
+                      className="mgr-dropdown-item"
+                      onClick={() => setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }))}
+                      aria-expanded={isOpen}
+                    >
+                      <span className="mgr-dropdown-icon">{icon}</span>
+                      <span className="mgr-dropdown-label">{label}</span>
+                      <span className="mgr-dropdown-chevron">{isOpen ? "▾" : "▸"}</span>
+                    </button>
+
+                    {isOpen &&
+                      items.map((item) => (
+                        <button
+                          key={item.label}
+                          className="mgr-dropdown-item mgr-dropdown-item-nested"
+                          onClick={() => { navigate(item.route); setIsActionsMenuOpen(false); }}
+                        >
+                          <span className="mgr-dropdown-icon">{item.icon}</span>
+                          <span className="mgr-dropdown-label">{item.label}</span>
+                        </button>
+                      ))}
+                  </React.Fragment>
+                );
+              })}
 
               {ACTION_BUTTONS.map(({ label, route, icon }) => (
                 <button

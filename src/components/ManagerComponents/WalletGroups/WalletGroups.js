@@ -19,6 +19,12 @@ export default function WalletGroups() {
   const [search, setSearch] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
   const [actionMsg, setActionMsg] = useState("");
+  const [editingGroup, setEditingGroup] = useState(null);
+  const [editForm, setEditForm] = useState({
+    is_always_on: true,
+    start_date: "",
+    end_date: "",
+  });
 
   const fetchBalances = useCallback(async () => {
     if (!token) return;
@@ -123,14 +129,82 @@ export default function WalletGroups() {
     }
   };
 
+  const handleEditDateRange = (e, group) => {
+    e.stopPropagation();
+    setEditingGroup(group);
+    setEditForm({
+      is_always_on: group.is_always_on ?? true,
+      start_date: group.start_date ? group.start_date.split("T")[0] : "",
+      end_date: group.end_date ? group.end_date.split("T")[0] : "",
+    });
+  };
+
+  const handleSaveDateRange = async () => {
+    if (!editingGroup) return;
+    if (!editForm.is_always_on && !editForm.start_date && !editForm.end_date) {
+      setError("Please select at least a start or end date when 'Always On' is disabled.");
+      return;
+    }
+    
+    // Validate date range
+    if (!editForm.is_always_on && editForm.start_date && editForm.end_date) {
+      if (editForm.start_date > editForm.end_date) {
+        setError("Start date cannot be after end date. Please select a valid date range.");
+        return;
+      }
+    }
+    
+    setActionLoading(true);
+    setError("");
+    setActionMsg("");
+    try {
+      const payload = {
+        is_always_on: editForm.is_always_on,
+        // Convert to IST datetime strings instead of UTC
+        start_date: editForm.start_date ? `${editForm.start_date}T00:00:00+05:30` : null,
+        end_date: editForm.end_date ? `${editForm.end_date}T23:59:59+05:30` : null,
+      };
+      await axios.put(
+        `${API_BASE_URL}/wallet-groups/${editingGroup.group_id}`,
+        payload,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setActionMsg("✅ Date range updated successfully!");
+      setEditingGroup(null);
+      fetchBalances();
+    } catch (err) {
+      console.error("Failed to save date range:", err);
+      let errorMsg = "Failed to save date range. Please try again.";
+      if (err.response?.data?.detail) {
+        // Handle both string and array of validation errors
+        const detail = err.response.data.detail;
+        if (typeof detail === "string") {
+          errorMsg = detail;
+        } else if (Array.isArray(detail)) {
+          errorMsg = detail.map((e) => e.msg || JSON.stringify(e)).join("; ");
+        }
+      }
+      setError(errorMsg);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchBalances();
   }, [fetchBalances]);
 
   const filteredGroups = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return groups;
-    return groups.filter((g) => g.group_name?.toLowerCase().includes(q));
+    // Remove duplicates by group_id
+    const seen = new Set();
+    const unique = groups.filter((g) => {
+      if (seen.has(g.group_id)) return false;
+      seen.add(g.group_id);
+      return true;
+    });
+    if (!q) return unique;
+    return unique.filter((g) => g.group_name?.toLowerCase().includes(q));
   }, [groups, search]);
 
   return (
@@ -203,6 +277,19 @@ export default function WalletGroups() {
                     {g.payment_method && <span className="om-wg-badge">{g.payment_method}</span>}
                   </div>
 
+                  {/* Date range indicator */}
+                  <div className="om-wg-date-indicator">
+                    {g.is_always_on ? (
+                      <span className="om-wg-always-on">🔄 Always On</span>
+                    ) : (
+                      <span className="om-wg-date-range">
+                        📅 {g.start_date ? g.start_date.split("T")[0] : "Start"}
+                        {" - "}
+                        {g.end_date ? g.end_date.split("T")[0] : "End"}
+                      </span>
+                    )}
+                  </div>
+
                   <div className="om-wg-remaining">
                     <span className="om-wg-remaining-label">Remaining</span>
                     <span className="om-wg-remaining-value">{formatMoney(g.remaining)}</span>
@@ -240,6 +327,15 @@ export default function WalletGroups() {
                       >
                         🗑 Clear Group
                       </button>
+                      <button
+                        type="button"
+                        className="om-wg-btn-date"
+                        onClick={(e) => handleEditDateRange(e, g)}
+                        disabled={actionLoading}
+                        title="Set date range for wallet loading"
+                      >
+                        📅 Dates
+                      </button>
                     </div>
                     <button
                       type="button"
@@ -255,6 +351,85 @@ export default function WalletGroups() {
           </div>
         )}
       </div>
+
+      {editingGroup && (
+        <div className="om-wg-modal-overlay" onClick={() => setEditingGroup(null)}>
+          <div className="om-wg-modal" onClick={(e) => e.stopPropagation()}>
+            <h2 className="om-wg-modal-title">Set Date Range: {editingGroup.group_name}</h2>
+            {error && <div className="om-wg-modal-error">{error}</div>}
+
+            <div className="om-wg-modal-section">
+              <label className="om-wg-modal-label">
+                <input
+                  type="checkbox"
+                  checked={editForm.is_always_on}
+                  onChange={(e) => setEditForm({ ...editForm, is_always_on: e.target.checked })}
+                />
+                <span>Always On (no end date)</span>
+              </label>
+            </div>
+
+            {!editForm.is_always_on && (
+              <div className="om-wg-modal-section">
+                <label className="om-wg-modal-label">Start Date</label>
+                <input
+                  type="date"
+                  className="om-wg-modal-input"
+                  value={editForm.start_date}
+                  onChange={(e) => {
+                    const selectedDate = e.target.value;
+                    console.log("Start date selected:", selectedDate);
+                    setEditForm({ ...editForm, start_date: selectedDate });
+                  }}
+                  onBlur={(e) => {
+                    // Ensure the value is properly set after blur
+                    if (e.target.value && e.target.value !== editForm.start_date) {
+                      setEditForm({ ...editForm, start_date: e.target.value });
+                    }
+                  }}
+                />
+
+                <label className="om-wg-modal-label">End Date</label>
+                <input
+                  type="date"
+                  className="om-wg-modal-input"
+                  value={editForm.end_date}
+                  onChange={(e) => {
+                    const selectedDate = e.target.value;
+                    console.log("End date selected:", selectedDate);
+                    setEditForm({ ...editForm, end_date: selectedDate });
+                  }}
+                  onBlur={(e) => {
+                    // Ensure the value is properly set after blur
+                    if (e.target.value && e.target.value !== editForm.end_date) {
+                      setEditForm({ ...editForm, end_date: e.target.value });
+                    }
+                  }}
+                />
+              </div>
+            )}
+
+            <div className="om-wg-modal-actions">
+              <button
+                type="button"
+                className="om-wg-modal-btn-cancel"
+                onClick={() => setEditingGroup(null)}
+                disabled={actionLoading}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="om-wg-modal-btn-save"
+                onClick={handleSaveDateRange}
+                disabled={actionLoading}
+              >
+                {actionLoading ? "Saving..." : "Save"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

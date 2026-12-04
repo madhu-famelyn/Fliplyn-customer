@@ -363,6 +363,21 @@
   flex: 1;
 }
 
+.mgr-dropdown-chevron {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+/* Report buttons shown inside the Reports group */
+.mgr-dropdown-item-nested {
+  padding-left: 46px;
+  font-size: 0.84rem;
+}
+
+.mgr-dropdown-item-nested:hover {
+  padding-left: 50px;
+}
+
 /* Scrollbar inside dropdown */
 .mgr-actions-dropdown::-webkit-scrollbar {
   width: 4px;

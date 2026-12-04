@@ -6,6 +6,12 @@ import "./ManagerItems.css";
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || "https://admin-aged-field-2794.fly.dev";
 
+const ADD_ACTIONS = [
+  { label: "Add Vendor", route: "/manager-view-vendors", icon: "🤝" },
+  { label: "Add Item", route: "/add-item-manager", icon: "🍽" },
+  { label: "Add Category", route: "/add-category", icon: "🏷" },
+];
+
 export default function ItemListByStall() {
   const navigate = useNavigate();
   const { stallId } = useParams();
@@ -365,6 +371,11 @@ export default function ItemListByStall() {
               <span className="ils-tab-pending-badge">{pendingCombosCount} Pending</span>
             )}
           </button>
+          {ADD_ACTIONS.map(({ label, route, icon }) => (
+            <button key={route} className="ils-tab-btn" onClick={() => navigate(route)}>
+              {icon} {label}
+            </button>
+          ))}
         </div>
       </div>
 
