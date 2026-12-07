@@ -91,6 +91,7 @@ import OMWalletGroupMembers from "./components/ManagerComponents/WalletGroups/Wa
 import DailyOrderSummaryReport from "./components/ManagerComponents/DailyOrderSummary/DailyOrderSummaryReport";
 import GowraCustomOrderSummary from "./components/ManagerComponents/GowraReport/GowraCustomOrderSummary";
 import DailySummaryReport from "./components/ManagerComponents/DailySummaryReport/DailySummaryReport";
+import OutletsFeedbackReport from "./components/ManagerComponents/OutletsFeedbackReport/OutletsFeedbackReport";
 
 import BuildingManagerLogin from "./components/BuildingManager/BuildingManager";
 // import BuildingSalesReport from "./components/BuildingManager/BuilingMangerReport";
@@ -330,6 +331,7 @@ function App() {
                     <Route path="/daily-summary-report" element={<ManagerPrivateRoute element={<DailySummaryReport />} />} />
                     <Route path="/gowra-report" element={<ManagerPrivateRoute element={<GowraCustomOrderSummary />} />} />
                     <Route path="/gwora-report" element={<ManagerPrivateRoute element={<GowraCustomOrderSummary />} />} />
+                    <Route path="/om-outlets-feedback-report" element={<ManagerPrivateRoute element={<OutletsFeedbackReport />} />} />
 
 
 

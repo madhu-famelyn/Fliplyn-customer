@@ -26,6 +26,7 @@ const ACTION_BUTTONS = [
   { label: "Wallet Groups", route: "/om-wallet-groups", icon: "💼" },
   { label: "B2C Transactions", route: "/b2c-transactions", icon: "🛒" },
   { label: "Menu List", route: "/om-menu-list", icon: "📋" },
+  { label: "Outlets Feedback Report", route: "/om-outlets-feedback-report", icon: "💬" },
   { label: "Account", route: "/management/dashboard", icon: "💼" },
 ];
 
