@@ -709,4 +709,124 @@
   border-radius: 4px;
 }
 
+.om-wg-date-indicator {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.om-wg-paused-badge {
+  display: inline-block;
+  color: #92400e;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.om-wg-paused-banner {
+  background: #fffbeb;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin-bottom: 18px;
+  font-size: 0.92rem;
+}
+
+.om-wg-btn-pause {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.om-wg-btn-pause:hover {
+  background: #fde68a;
+}
+
+.om-wg-btn-resume {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.om-wg-btn-resume:hover {
+  background: #bbf7d0;
+}
+
+.om-wg-btn-pause:disabled,
+.om-wg-btn-resume:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.om-wg-btn-pause-hero {
+  background: #f59e0b;
+  color: #ffffff;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.om-wg-btn-pause-hero:hover {
+  background: #d97706;
+}
+
+.om-wg-btn-resume-hero {
+  background: #16a34a;
+  color: #ffffff;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.om-wg-btn-resume-hero:hover {
+  background: #15803d;
+}
+
+.om-wg-btn-pause-hero:disabled,
+.om-wg-btn-resume-hero:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 

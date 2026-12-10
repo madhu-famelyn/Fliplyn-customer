@@ -13,7 +13,9 @@ import {
   FaBolt,
   FaCheckSquare,
   FaSquare,
-  FaSpinner
+  FaSpinner,
+  FaPause,
+  FaPlay
 } from "react-icons/fa";
 import "./ManagerStalls.css";
 
@@ -27,6 +29,7 @@ const ACTION_BUTTONS = [
   { label: "B2C Transactions", route: "/b2c-transactions", icon: "🛒" },
   { label: "Menu List", route: "/om-menu-list", icon: "📋" },
   { label: "Outlets Feedback Report", route: "/om-outlets-feedback-report", icon: "💬" },
+  { label: "Delete Orders", route: "/om-delete-orders", icon: "🗑" },
   { label: "Account", route: "/management/dashboard", icon: "💼" },
 ];
 
@@ -86,6 +89,9 @@ export default function ManagerEditStall() {
   const [modalSearchQuery, setModalSearchQuery] = useState("");
   const [isBulkUpdating, setIsBulkUpdating] = useState(false);
   const [togglingStallId, setTogglingStallId] = useState(null);
+  const [pausedStalls, setPausedStalls] = useState([]);
+  const [isPausedModalOpen, setIsPausedModalOpen] = useState(false);
+  const [pausingStallId, setPausingStallId] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
   const [alertModal, setAlertModal] = useState(null);
   const [isActionsMenuOpen, setIsActionsMenuOpen] = useState(false);
@@ -189,9 +195,22 @@ export default function ManagerEditStall() {
       }
     };
 
+    const fetchPausedStalls = async () => {
+      if (!token) return;
+      try {
+        const res = await axios.get(`${apiBase}/stalls/om/paused`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setPausedStalls(Array.isArray(res.data) ? res.data : []);
+      } catch (err) {
+        console.error("Error fetching paused stalls:", err);
+      }
+    };
+
     fetchStalls();
     fetchPendingCombos();
-  }, [user, apiBase]);
+    fetchPausedStalls();
+  }, [user, token, apiBase]);
 
   /* ── Save selection to localStorage ── */
   const persistSavedStalls = (newIds) => {
@@ -377,6 +396,60 @@ export default function ManagerEditStall() {
   };
 
 
+  /* ── Pause / Hide an outlet from customer app, OM grid & reports ── */
+  const handlePauseStall = async (stall, e) => {
+    e.stopPropagation();
+    const confirmed = window.confirm(
+      `Pause & hide "${stall.name}"?\n\nThis outlet will be hidden from the customer app, OM dashboard, and all reports until you resume it from Paused Outlets.`
+    );
+    if (!confirmed) return;
+
+    setPausingStallId(stall.id);
+    try {
+      const res = await axios.patch(
+        `${apiBase}/stalls/${stall.id}/pause`,
+        { is_paused: true },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      const updated = res.data || { ...stall, is_paused: true };
+      setStallData((prev) => prev.filter((s) => s.id !== stall.id));
+      setPausedStalls((prev) => {
+        const without = prev.filter((s) => s.id !== stall.id);
+        return [updated, ...without];
+      });
+      if (savedStallIds.includes(stall.id)) {
+        persistSavedStalls(savedStallIds.filter((id) => id !== stall.id));
+      }
+      showToast(`⏸ "${stall.name}" paused and hidden from OM, customer app, and reports.`);
+    } catch (err) {
+      console.error("Error pausing stall:", err);
+      showToast(err.response?.data?.detail || "❌ Failed to pause outlet.", "error");
+    } finally {
+      setPausingStallId(null);
+    }
+  };
+
+  /* ── Resume / Unhide a paused outlet ── */
+  const handleResumeStall = async (stall) => {
+    setPausingStallId(stall.id);
+    try {
+      await axios.patch(
+        `${apiBase}/stalls/${stall.id}/pause`,
+        { is_paused: false },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setPausedStalls((prev) => prev.filter((s) => s.id !== stall.id));
+      const res = await axios.get(`${apiBase}/stalls/building/${user.building_id}`);
+      setStallData(res.data || []);
+      showToast(`✅ "${stall.name}" resumed and visible again.`);
+    } catch (err) {
+      console.error("Error resuming stall:", err);
+      showToast(err.response?.data?.detail || "❌ Failed to resume outlet.", "error");
+    } finally {
+      setPausingStallId(null);
+    }
+  };
+
   /* ── Open edit modal ── */
   const handleEditClick = (stall) => {
     setEditingStall(stall.id);
@@ -546,6 +619,23 @@ export default function ManagerEditStall() {
               </span>
               Pending Combos
             </div>
+            {pausedStalls.length > 0 && (
+              <div
+                className="mgr-stat-pill"
+                style={{ cursor: "pointer" }}
+                onClick={() => setIsPausedModalOpen(true)}
+                title="View paused/hidden outlets"
+              >
+                <span
+                  className="stat-dot"
+                  style={{ background: "#f59e0b", boxShadow: "0 0 6px #f59e0b" }}
+                />
+                <span className="stat-num" style={{ color: "#f59e0b" }}>
+                  {pausedStalls.length}
+                </span>
+                Paused Outlets
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -718,6 +808,16 @@ export default function ManagerEditStall() {
                 <span className="mgr-dropdown-label">Power Switch Group</span>
               </button>
 
+              <button
+                className="mgr-dropdown-item"
+                onClick={() => { setIsPausedModalOpen(true); setIsActionsMenuOpen(false); }}
+              >
+                <span className="mgr-dropdown-icon">⏸</span>
+                <span className="mgr-dropdown-label">
+                  Paused Outlets{pausedStalls.length > 0 ? ` (${pausedStalls.length})` : ""}
+                </span>
+              </button>
+
               {ACTION_GROUPS.map(({ key, label, icon, items }) => {
                 const isOpen = !!openGroups[key];
                 return (
@@ -868,13 +968,13 @@ export default function ManagerEditStall() {
                       </div>
                     </div>
 
-                    {/* Instant ON/OFF Switch & Edit Button */}
+                    {/* Instant ON/OFF Switch, Pause & Edit Button */}
                     <div className="mgr-card-controls">
                       {/* Direct Toggle Power Switch */}
                       <button
                         type="button"
                         className={`mgr-card-power-toggle ${stall.is_available ? "is-on" : "is-off"}`}
-                        disabled={isToggling}
+                        disabled={isToggling || pausingStallId === stall.id}
                         onClick={(e) => handleToggleSingleStall(stall, e)}
                         title={stall.is_available ? "Turn Outlet OFF" : "Turn Outlet ON"}
                       >
@@ -884,6 +984,22 @@ export default function ManagerEditStall() {
                           <FaPowerOff />
                         )}
                         <span>{stall.is_available ? "ON" : "OFF"}</span>
+                      </button>
+
+                      {/* Pause & Hide Outlet */}
+                      <button
+                        type="button"
+                        className="mgr-card-pause-btn"
+                        disabled={pausingStallId === stall.id}
+                        onClick={(e) => handlePauseStall(stall, e)}
+                        title="Pause & hide outlet from customer app, OM & reports"
+                      >
+                        {pausingStallId === stall.id ? (
+                          <FaSpinner className="mgr-spin-icon-sm" />
+                        ) : (
+                          <FaPause />
+                        )}
+                        <span>Pause</span>
                       </button>
 
                       {/* Edit Modal Button */}
@@ -1201,6 +1317,90 @@ export default function ManagerEditStall() {
               </form>
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {/* ── ⏸ PAUSED / HIDDEN OUTLETS MODAL ── */}
+      {isPausedModalOpen && (
+        <div
+          className="mgr-modal"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsPausedModalOpen(false);
+          }}
+        >
+          <div className="mgr-modal-box mgr-config-modal-box">
+            <div className="mgr-modal-header">
+              <div className="mgr-modal-title-wrap">
+                <span className="mgr-modal-badge-icon">⏸</span>
+                <div>
+                  <h3>Paused / Hidden Outlets</h3>
+                  <p className="mgr-modal-sub">
+                    These outlets are hidden from the customer app, OM dashboard, and all reports.
+                  </p>
+                </div>
+              </div>
+              <button
+                className="mgr-modal-close"
+                onClick={() => setIsPausedModalOpen(false)}
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="mgr-config-list">
+              {pausedStalls.length === 0 ? (
+                <div className="mgr-config-empty">No paused outlets.</div>
+              ) : (
+                pausedStalls.map((stall) => (
+                  <div key={stall.id} className="mgr-config-item">
+                    <div className="mgr-config-img-wrap">
+                      <img
+                        src={stall.image_url}
+                        alt={stall.name}
+                        className="mgr-config-img"
+                        onError={(e) => {
+                          e.target.style.display = "none";
+                        }}
+                      />
+                    </div>
+                    <div className="mgr-config-info">
+                      <span className="mgr-config-name">{stall.name}</span>
+                      <div className="mgr-config-meta">
+                        <span className="mgr-config-tag">Paused &amp; Hidden</span>
+                        {stall.payment_type && (
+                          <span className="mgr-config-tag">{stall.payment_type}</span>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="mgr-paused-resume-btn"
+                      disabled={pausingStallId === stall.id}
+                      onClick={() => handleResumeStall(stall)}
+                    >
+                      {pausingStallId === stall.id ? (
+                        <FaSpinner className="mgr-spin-icon-sm" />
+                      ) : (
+                        <FaPlay />
+                      )}
+                      <span>Resume</span>
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="mgr-modal-footer">
+              <button
+                type="button"
+                className="mgr-btn-modal-cancel"
+                onClick={() => setIsPausedModalOpen(false)}
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

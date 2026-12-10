@@ -2130,3 +2130,57 @@
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(255, 123, 0, 0.5);
 }
+
+/* ========================================= */
+/* ⏸ Pause / Resume Outlet Controls          */
+/* ========================================= */
+.mgr-card-pause-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition);
+  font-family: inherit;
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #fbbf24;
+}
+
+.mgr-card-pause-btn:hover:not(:disabled) {
+  background: #d97706;
+  color: #ffffff;
+  border-color: #d97706;
+}
+
+.mgr-card-pause-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.mgr-paused-resume-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  background: #16a34a;
+  color: #ffffff;
+  transition: var(--transition);
+}
+
+.mgr-paused-resume-btn:hover:not(:disabled) {
+  background: #15803d;
+}
+
+.mgr-paused-resume-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

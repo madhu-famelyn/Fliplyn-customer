@@ -178,6 +178,38 @@ export default function WalletGroupMembers() {
     }
   };
 
+  const handleTogglePause = async () => {
+    if (!group) return;
+    const nextPaused = !group.is_paused;
+    const confirmed = window.confirm(
+      nextPaused
+        ? `⏸ Pause wallet loading for "${group.group_name}"?\n\nToday's remaining balances stay active, and from tomorrow daily wallet amounts will NOT load until you resume.`
+        : `▶ Resume wallet loading for "${group.group_name}"?\n\nDaily wallet amounts will load again starting from the next scheduled run.`
+    );
+    if (!confirmed) return;
+
+    setActionLoading(true);
+    setActionMsg("");
+    setError("");
+    try {
+      const res = await axios.post(
+        `${API_BASE_URL}/wallet-group-balance/om/${groupId}/pause`,
+        {},
+        {
+          params: { is_paused: nextPaused },
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+      setActionMsg(`✅ ${res.data?.message || (nextPaused ? "Group paused." : "Group resumed.")}`);
+      fetchDetail();
+    } catch (err) {
+      console.error("Failed to toggle pause:", err);
+      setError(err.response?.data?.detail || "Failed to update pause state. Please try again.");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchDetail();
   }, [fetchDetail]);
@@ -205,10 +237,26 @@ export default function WalletGroupMembers() {
           </div>
           <div className="om-wg-hero-actions">
             <button
+              className={group?.is_paused ? "om-wg-btn-resume-hero" : "om-wg-btn-pause-hero"}
+              onClick={handleTogglePause}
+              disabled={loading || actionLoading || !group}
+              title={
+                group?.is_paused
+                  ? "Resume daily wallet loading for this group"
+                  : "Pause daily wallet loading from tomorrow"
+              }
+            >
+              {group?.is_paused ? "▶ Resume Wallet" : "⏸ Pause Wallet"}
+            </button>
+            <button
               className="om-wg-load-all-btn"
               onClick={handleLoadGroupNow}
-              disabled={loading || actionLoading || !group}
-              title="Load quota for all active members now"
+              disabled={loading || actionLoading || !group || group?.is_paused}
+              title={
+                group?.is_paused
+                  ? "Group is paused — resume to load wallets"
+                  : "Load quota for all active members now"
+              }
             >
               {actionLoading ? "Loading Wallets…" : "⚡ Load Wallets Now"}
             </button>
@@ -238,6 +286,13 @@ export default function WalletGroupMembers() {
             >
               ✕
             </button>
+          </div>
+        )}
+        {group?.is_paused && (
+          <div className="om-wg-paused-banner">
+            <span>
+              ⏸ <strong>Wallet loading is PAUSED</strong> for this group. Daily wallet amounts will not load from tomorrow until you click Resume.
+            </span>
           </div>
         )}
         {group && (
@@ -290,7 +345,7 @@ export default function WalletGroupMembers() {
                     <th className="num">Group balance</th>
                     <th className="num">Spent</th>
                     <th className="num">Own balance</th>
-                    <th className="num">Total</th>
+                    <th className="num">Total Available Balance</th>
                     <th>Expires</th>
                     <th>Action</th>
                   </tr>
@@ -323,8 +378,12 @@ export default function WalletGroupMembers() {
                                   type="button"
                                   className="om-wg-member-load-btn"
                                   onClick={() => handleLoadSingleMember(m)}
-                                  disabled={actionLoading}
-                                  title="Load wallet balance for this member only"
+                                  disabled={actionLoading || group?.is_paused}
+                                  title={
+                                    group?.is_paused
+                                      ? "Group is paused — resume to load wallets"
+                                      : "Load wallet balance for this member only"
+                                  }
                                 >
                                   Load Wallet
                                 </button>
@@ -357,8 +416,12 @@ export default function WalletGroupMembers() {
                                 type="button"
                                 className="om-wg-member-load-btn"
                                 onClick={() => handleLoadSingleMember(m)}
-                                disabled={actionLoading}
-                                title="Create and load wallet for this member"
+                                disabled={actionLoading || group?.is_paused}
+                                title={
+                                  group?.is_paused
+                                    ? "Group is paused — resume to load wallets"
+                                    : "Create and load wallet for this member"
+                                }
                               >
                                 Load Wallet
                               </button>

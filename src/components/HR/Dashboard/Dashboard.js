@@ -82,7 +82,24 @@ const Dashboard = () => {
                 onClick={() => handleCardClick(group.id)}
                 style={{ cursor: "pointer" }}
               >
-                <p className="group-name">{group.group_name}</p>
+                <p className="group-name">
+                  {group.group_name}
+                  {(group.is_paused || balances[group.id]?.is_paused) && (
+                    <span
+                      style={{
+                        marginLeft: 8,
+                        fontSize: "0.72rem",
+                        fontWeight: 700,
+                        padding: "2px 8px",
+                        borderRadius: "999px",
+                        backgroundColor: "#fef3c7",
+                        color: "#92400e",
+                      }}
+                    >
+                      Paused
+                    </span>
+                  )}
+                </p>
                 <span className="users-count">
                   {group.users?.length || 0} Users
                 </span>

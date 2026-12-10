@@ -65,3 +65,16 @@ export const getHrGroupMemberBalances = async (groupId, token) => {
     return [];
   }
 };
+
+// ✅ Pause or resume future daily wallet loading for one of the HR's wallet groups
+export const toggleHrGroupPause = async (groupId, isPaused, token) => {
+  const response = await axios.post(
+    `${API_BASE}wallet-group-balance/hr/${groupId}/pause`,
+    {},
+    {
+      params: { is_paused: isPaused },
+      headers: { Authorization: `Bearer ${token}` },
+    }
+  );
+  return response.data;
+};

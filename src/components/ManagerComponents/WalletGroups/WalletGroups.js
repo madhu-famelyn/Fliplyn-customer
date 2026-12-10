@@ -129,6 +129,38 @@ export default function WalletGroups() {
     }
   };
 
+  const handleTogglePause = async (e, group) => {
+    e.stopPropagation();
+    const nextPaused = !group.is_paused;
+    const confirmed = window.confirm(
+      nextPaused
+        ? `⏸ Pause wallet loading for "${group.group_name}"?\n\nToday's remaining balances will stay active, and from tomorrow daily wallet amounts will NOT load until you resume.`
+        : `▶ Resume wallet loading for "${group.group_name}"?\n\nDaily wallet amounts will load again starting from the next scheduled run.`
+    );
+    if (!confirmed) return;
+
+    setActionLoading(true);
+    setActionMsg("");
+    setError("");
+    try {
+      const res = await axios.post(
+        `${API_BASE_URL}/wallet-group-balance/om/${group.group_id}/pause`,
+        {},
+        {
+          params: { is_paused: nextPaused },
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+      setActionMsg(`✅ ${res.data?.message || (nextPaused ? "Group paused." : "Group resumed.")}`);
+      fetchBalances();
+    } catch (err) {
+      console.error("Failed to toggle pause:", err);
+      setError(err.response?.data?.detail || "Failed to update group pause state. Please try again.");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const handleEditDateRange = (e, group) => {
     e.stopPropagation();
     setEditingGroup(group);
@@ -277,8 +309,11 @@ export default function WalletGroups() {
                     {g.payment_method && <span className="om-wg-badge">{g.payment_method}</span>}
                   </div>
 
-                  {/* Date range indicator */}
+                  {/* Date range & pause indicator */}
                   <div className="om-wg-date-indicator">
+                    {g.is_paused && (
+                      <span className="om-wg-paused-badge">⏸ Paused (Won't load from tomorrow)</span>
+                    )}
                     {g.is_always_on ? (
                       <span className="om-wg-always-on">🔄 Always On</span>
                     ) : (
@@ -313,8 +348,12 @@ export default function WalletGroups() {
                         type="button"
                         className="om-wg-btn-load"
                         onClick={(e) => handleLoadSingleGroup(e, g)}
-                        disabled={actionLoading}
-                        title="Load quota for active users in this group"
+                        disabled={actionLoading || g.is_paused}
+                        title={
+                          g.is_paused
+                            ? "Group is paused — resume to load wallets"
+                            : "Load quota for active users in this group"
+                        }
                       >
                         ⚡ Load Wallets
                       </button>
@@ -326,6 +365,19 @@ export default function WalletGroups() {
                         title="Clear group balance only (self-loaded money is untouched)"
                       >
                         🗑 Clear Group
+                      </button>
+                      <button
+                        type="button"
+                        className={g.is_paused ? "om-wg-btn-resume" : "om-wg-btn-pause"}
+                        onClick={(e) => handleTogglePause(e, g)}
+                        disabled={actionLoading}
+                        title={
+                          g.is_paused
+                            ? "Resume daily wallet loading for this group"
+                            : "Pause daily wallet loading from tomorrow"
+                        }
+                      >
+                        {g.is_paused ? "▶ Resume" : "⏸ Pause"}
                       </button>
                       <button
                         type="button"
