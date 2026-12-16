@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom";
 import "./Stalls.css";
 
 const VendorStalls = () => {
-  const { stallIds, token } = useVendorAuth(); // ❌ removed setStallId
+  const { stallIds, token, role } = useVendorAuth(); // ❌ removed setStallId
   const [stalls, setStalls] = useState([]);
   const [loading, setLoading] = useState(true);
   const [togglingId, setTogglingId] = useState(null);
@@ -75,9 +75,20 @@ const VendorStalls = () => {
     <div className="vendor-page">
       <TokenHeader />
 
-      <div className="page-header">
-        <h1>My Outlets</h1>
-        <p>Select an outlet to manage items and update availability.</p>
+      <div className="page-header vendor-page-header-row">
+        <div>
+          <h1>My Outlets</h1>
+          <p>Select an outlet to manage items and update availability.</p>
+        </div>
+        {role !== "staff" && (
+          <button
+            type="button"
+            className="vendor-staff-manage-btn"
+            onClick={() => navigate("/vendor-staff")}
+          >
+            👥 Manage Staff
+          </button>
+        )}
       </div>
 
       <div className="outlets-grid">
@@ -120,6 +131,22 @@ const VendorStalls = () => {
                 </div>
               </div>
               <p className="outlet-desc">{stall.description}</p>
+              {stall.is_paused && (
+                <div
+                  style={{
+                    margin: "8px 0",
+                    padding: "6px 10px",
+                    borderRadius: "6px",
+                    background: "#fef3c7",
+                    color: "#92400e",
+                    fontSize: "0.8rem",
+                    fontWeight: 600,
+                    border: "1px solid #fcd34d",
+                  }}
+                >
+                  ⏸ Outlet Deactivated (Paused) by OM — stays paused even if On/Off is ON.
+                </div>
+              )}
 
               <div className="bottom-row">
                 <div className="time-column">

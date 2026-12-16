@@ -30,6 +30,7 @@ const ACTION_BUTTONS = [
   { label: "Menu List", route: "/om-menu-list", icon: "📋" },
   { label: "Outlets Feedback Report", route: "/om-outlets-feedback-report", icon: "💬" },
   { label: "Delete Orders", route: "/om-delete-orders", icon: "🗑" },
+  { label: "Vendor Onboarding", route: "/om-vendor-onboarding", icon: "📝" },
   { label: "Account", route: "/management/dashboard", icon: "💼" },
 ];
 

@@ -11,8 +11,13 @@ const VendorItemsExact = () => {
   const navigate = useNavigate();
 
   // ✅ FIX: removed setStallId (it does NOT exist in context)
-  const { stallId: ctxStallId, token } = useVendorAuth();
+  const { stallId: ctxStallId, stallIds, token, role } = useVendorAuth();
   const stallId = id || ctxStallId;
+  const isStaffUnauthorized =
+    role === "staff" &&
+    stallId &&
+    Array.isArray(stallIds) &&
+    !stallIds.map(String).includes(String(stallId));
 
   const [activeTab, setActiveTab] = useState("ITEMS"); // "ITEMS" or "COMBOS"
   const [stall, setStall] = useState({});
@@ -146,6 +151,21 @@ const VendorItemsExact = () => {
     return <p style={{ padding: 20 }}>No stall selected.</p>;
   }
 
+  if (isStaffUnauthorized) {
+    return (
+      <div style={{ padding: 32, textAlign: "center" }}>
+        <p style={{ marginBottom: 14 }}>You do not have access to this outlet.</p>
+        <button
+          type="button"
+          className="vix-report-btn"
+          onClick={() => navigate("/vendor-stall")}
+        >
+          Back to My Outlets
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="vix-root">
       <TokenHeader />
@@ -156,12 +176,14 @@ const VendorItemsExact = () => {
           <div className="vix-title-row">
             <h1 className="vix-title">{stall.name || "Stall"}</h1>
 
-            <button
-              className="vix-report-btn"
-              onClick={() => navigate(`/stall/${stallId}/reports`)}
-            >
-              Reports
-            </button>
+            {role !== "staff" && (
+              <button
+                className="vix-report-btn"
+                onClick={() => navigate(`/stall/${stallId}/reports`)}
+              >
+                Reports
+              </button>
+            )}
           </div>
 
           <p className="vix-desc">{stall.description || ""}</p>
@@ -177,23 +199,25 @@ const VendorItemsExact = () => {
         </div>
 
         {/* TABS SELECTOR */}
-        <div className="vix-tab-bar">
-          <button
-            className={`vix-tab-btn ${activeTab === "ITEMS" ? "active" : ""}`}
-            onClick={() => setActiveTab("ITEMS")}
-          >
-            📋 Menu Items ({items.length})
-          </button>
-          <button
-            className={`vix-tab-btn ${activeTab === "COMBOS" ? "active" : ""}`}
-            onClick={() => setActiveTab("COMBOS")}
-          >
-            🍱 Combo Packs
-          </button>
-        </div>
+        {role !== "staff" && (
+          <div className="vix-tab-bar">
+            <button
+              className={`vix-tab-btn ${activeTab === "ITEMS" ? "active" : ""}`}
+              onClick={() => setActiveTab("ITEMS")}
+            >
+              📋 Menu Items ({items.length})
+            </button>
+            <button
+              className={`vix-tab-btn ${activeTab === "COMBOS" ? "active" : ""}`}
+              onClick={() => setActiveTab("COMBOS")}
+            >
+              🍱 Combo Packs
+            </button>
+          </div>
+        )}
       </div>
 
-      {activeTab === "COMBOS" ? (
+      {role !== "staff" && activeTab === "COMBOS" ? (
         <CombosList
           stallId={stallId}
           token={token}

@@ -147,7 +147,7 @@ export default function B2CCategory() {
   // ================= SIDEBAR OPEN STATE =================
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
-  if (stallDetails && !stallDetails.is_available) {
+  if (stallDetails && (!stallDetails.is_available || stallDetails.is_paused)) {
     return (
       <div className="category-page-container">
         <div className="b2c-category-header">

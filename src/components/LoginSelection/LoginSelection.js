@@ -1,9 +1,11 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { FaChevronDown, FaChevronUp } from "react-icons/fa";
 import "./LoginSelection.css";
 
 export default function LoginSelectionPage() {
   const navigate = useNavigate();
+  const [showVendorDropdown, setShowVendorDropdown] = useState(false);
 
   return (
     <div className="login-selection-container">
@@ -31,12 +33,38 @@ export default function LoginSelectionPage() {
           Login as HR
         </button>
 
-        <button
-          className="login-btn"
-          onClick={() => navigate("/vendor")}
-        >
-          Login as Vendor
-        </button>
+        <div className="vendor-dropdown-wrapper">
+          <button
+            type="button"
+            className="login-btn vendor-dropdown-toggle"
+            aria-expanded={showVendorDropdown}
+            onClick={() => setShowVendorDropdown((prev) => !prev)}
+          >
+            <span>Login as Vendor</span>
+            <span className="vendor-dropdown-icon">
+              {showVendorDropdown ? <FaChevronUp /> : <FaChevronDown />}
+            </span>
+          </button>
+
+          {showVendorDropdown && (
+            <div className="vendor-dropdown-menu">
+              <button
+                type="button"
+                className="vendor-dropdown-item"
+                onClick={() => navigate("/vendor")}
+              >
+                Vendor Login
+              </button>
+              <button
+                type="button"
+                className="vendor-dropdown-item"
+                onClick={() => navigate("/staff-login")}
+              >
+                Staff Login
+              </button>
+            </div>
+          )}
+        </div>
 
         <button
           className="login-btn"

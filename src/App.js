@@ -51,6 +51,8 @@ import TokenReceiptPage from "./components/LayOutComponents/PrintToken/TokenReci
 
 
 import VendorLogin from "./components/Vendor/Login/Login";
+import StaffLogin from "./components/Vendor/StaffLogin/StaffLogin";
+import StaffManagement from "./components/Vendor/StaffManagement/StaffManagement";
 import VendorItems from "./components/Vendor/ItemsList/Items";
 import VendorStalls from "./components/Vendor/Stalls/Stalls";
 import StallSalesReportVendor from "./components/Vendor/SalesSummary/SalesSummary";
@@ -93,6 +95,7 @@ import GowraCustomOrderSummary from "./components/ManagerComponents/GowraReport/
 import DailySummaryReport from "./components/ManagerComponents/DailySummaryReport/DailySummaryReport";
 import OutletsFeedbackReport from "./components/ManagerComponents/OutletsFeedbackReport/OutletsFeedbackReport";
 import DeleteOrders from "./components/ManagerComponents/DeleteOrders/DeleteOrders";
+import VendorOnboarding from "./components/ManagerComponents/VendorOnboarding/VendorOnboarding";
 
 import BuildingManagerLogin from "./components/BuildingManager/BuildingManager";
 // import BuildingSalesReport from "./components/BuildingManager/BuilingMangerReport";
@@ -143,6 +146,13 @@ const AdminPrivateRoute = ({ element }) => {
 const VendorPrivateRoute = ({ element }) => {
   const { token } = useVendorAuth();
   return token ? element : <Navigate to="/vendor" replace />;
+};
+
+const VendorOnlyRoute = ({ element }) => {
+  const { token, role } = useVendorAuth();
+  if (!token) return <Navigate to="/vendor" replace />;
+  if (role === "staff") return <Navigate to="/vendor-stall" replace />;
+  return element;
 };
 
 const BuildingManagerPrivateRoute = ({ element }) => {
@@ -295,12 +305,14 @@ function App() {
 
                     {/* 🛍️ Vendor Routes */}
                     <Route path="/vendor" element={<VendorLogin />} />
+                    <Route path="/staff-login" element={<StaffLogin />} />
                     <Route path="/user" element={<User />} />
-                    <Route path="/vendor-stall" element={<VendorStalls />} />
+                    <Route path="/vendor-stall" element={<VendorPrivateRoute element={<VendorStalls />} />} />
+                    <Route path="/vendor-staff" element={<VendorOnlyRoute element={<StaffManagement />} />} />
                     <Route path="/items-vendor/:id" element={<VendorPrivateRoute element={<VendorItems />} />} />
-                    <Route path="/stall/:stallId/reports" element={<VendorPrivateRoute element={<ReportsPage />} />} />
+                    <Route path="/stall/:stallId/reports" element={<VendorOnlyRoute element={<ReportsPage />} />} />
                     <Route path="/orders-status" element={<OrderStatus />} />
-                    <Route path="/sales-report-vendor" element={<StallSalesReportVendor />} />
+                    <Route path="/sales-report-vendor" element={<VendorOnlyRoute element={<StallSalesReportVendor />} />} />
 
 
                     {/* 🧾 HR Routes */}
@@ -334,6 +346,7 @@ function App() {
                     <Route path="/gwora-report" element={<ManagerPrivateRoute element={<GowraCustomOrderSummary />} />} />
                     <Route path="/om-outlets-feedback-report" element={<ManagerPrivateRoute element={<OutletsFeedbackReport />} />} />
                     <Route path="/om-delete-orders" element={<ManagerPrivateRoute element={<DeleteOrders />} />} />
+                    <Route path="/om-vendor-onboarding" element={<ManagerPrivateRoute element={<VendorOnboarding />} />} />
 
 
 

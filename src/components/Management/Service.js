@@ -70,3 +70,10 @@ export const getLedger = (token, start, end) => {
     .get(`${BASE}/management/reports/ledger?${params}`, authHeader(token))
     .then((r) => r.data);
 };
+
+// Renewal Notifications
+export const getRenewalNotifications = (token) =>
+  axios.get(`${BASE}/management/renewals/notifications`, authHeader(token)).then((r) => r.data);
+
+export const dismissRenewalNotification = (token, notificationId) =>
+  axios.post(`${BASE}/management/renewals/notifications/${notificationId}/dismiss`, {}, authHeader(token)).then((r) => r.data);

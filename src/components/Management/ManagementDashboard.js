@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useManagementAuth } from "../AuthContex/ManagementContext";
 import { getDashboard } from "./Service";
+import RenewalNotificationModal from "./RenewalNotificationModal";
 import "./Management.css";
 
 const fmt = (n) =>
@@ -19,6 +20,7 @@ export default function ManagementDashboard() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [showNotifications, setShowNotifications] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -40,6 +42,8 @@ export default function ManagementDashboard() {
       return;
     }
     load();
+    // Show renewal notifications on first load
+    setShowNotifications(true);
   }, [token, navigate]); // eslint-disable-line
 
   const handleLogout = () => {
@@ -49,6 +53,13 @@ export default function ManagementDashboard() {
 
   return (
     <div className="mgmt-page">
+      {/* Renewal Notification Modal */}
+      <RenewalNotificationModal
+        token={token}
+        isOpen={showNotifications}
+        onClose={() => setShowNotifications(false)}
+      />
+
       {/* Top bar */}
       <div className="mgmt-topbar">
         <h1>Management Dashboard</h1>

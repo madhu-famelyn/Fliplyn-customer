@@ -8,6 +8,30 @@
   padding: 65px 48px 16px;
 }
 
+.vendor-page-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.vendor-staff-manage-btn {
+  background-color: #ff6a2a;
+  color: #ffffff;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.vendor-staff-manage-btn:hover {
+  background-color: #e85a1d;
+}
+
 .page-header h1 {
   font-size: 28px;
   font-weight: 700;

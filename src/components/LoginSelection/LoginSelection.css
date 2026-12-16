@@ -2,7 +2,8 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 100vh;
+  min-height: 100vh;
+  padding: 20px 0;
   font-family: "Poppins", sans-serif;
 }
 
@@ -42,4 +43,55 @@
 
 .login-btn:active {
   transform: scale(0.98);
+}
+
+.vendor-dropdown-wrapper {
+  width: 100%;
+  margin: 10px 0;
+}
+
+.vendor-dropdown-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  margin: 0;
+}
+
+.vendor-dropdown-icon {
+  position: absolute;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+}
+
+.vendor-dropdown-menu {
+  margin-top: 6px;
+  padding: 6px;
+  background-color: #fff7ef;
+  border: 1px solid #ffd4ad;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vendor-dropdown-item {
+  width: 100%;
+  padding: 11px 16px;
+  background-color: #ffffff;
+  color: #e66a00;
+  font-size: 15px;
+  font-weight: 500;
+  border: 1px solid #ffb877;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.vendor-dropdown-item:hover {
+  background-color: #ff7a00;
+  color: #ffffff;
+  border-color: #ff7a00;
 }

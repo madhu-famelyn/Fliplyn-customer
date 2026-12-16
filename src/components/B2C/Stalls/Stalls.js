@@ -111,7 +111,9 @@ export default function B2CStalls() {
   // ------------------ SEARCH FILTER & ACTIVE SORT ------------------
   const filteredStalls = stalls
     .filter((stall) =>
-      stall.name?.toLowerCase().includes(search.toLowerCase()) && stall.is_available
+      stall.name?.toLowerCase().includes(search.toLowerCase()) &&
+      stall.is_available &&
+      !stall.is_paused
     )
     .sort((a, b) => {
       if (a.is_available && !b.is_available) return -1;
