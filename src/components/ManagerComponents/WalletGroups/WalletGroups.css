@@ -615,6 +615,13 @@
   box-shadow: 0 0 0 3px rgba(255, 106, 0, 0.1);
 }
 
+.om-wg-pause-hint {
+  font-size: 14px;
+  color: #475569;
+  line-height: 1.5;
+  margin: 0;
+}
+
 .om-wg-modal-actions {
   display: flex;
   gap: 10px;

@@ -29,9 +29,18 @@ export default function OutgoForm() {
   const [saving, setSaving] = useState(false);
 
   const loadData = async () => {
-    const [d, e] = await Promise.all([getOutgoDestinations(token), getOutgoEntries(token)]);
-    setDestinations(d);
-    setEntries(e);
+    try {
+      const [d, e] = await Promise.all([getOutgoDestinations(token), getOutgoEntries(token)]);
+      setDestinations(d);
+      setEntries(e);
+    } catch (err) {
+      if (err.response?.status === 401) {
+        logout();
+        navigate("/", { replace: true });
+        return;
+      }
+      setError(err.response?.data?.detail || "Failed to load outgo data");
+    }
   };
 
   useEffect(() => {

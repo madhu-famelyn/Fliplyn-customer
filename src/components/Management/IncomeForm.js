@@ -29,9 +29,18 @@ export default function IncomeForm() {
   const [saving, setSaving] = useState(false);
 
   const loadData = async () => {
-    const [s, e] = await Promise.all([getIncomeSources(token), getIncomeEntries(token)]);
-    setSources(s);
-    setEntries(e);
+    try {
+      const [s, e] = await Promise.all([getIncomeSources(token), getIncomeEntries(token)]);
+      setSources(s);
+      setEntries(e);
+    } catch (err) {
+      if (err.response?.status === 401) {
+        logout();
+        navigate("/", { replace: true });
+        return;
+      }
+      setError(err.response?.data?.detail || "Failed to load income data");
+    }
   };
 
   useEffect(() => {

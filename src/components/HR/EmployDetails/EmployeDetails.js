@@ -5,7 +5,7 @@ import { updateUserStatus } from "../../Service";
 import Layout from "../SideBar/Layout";
 import AddMemberModal from "./AddMemberModel";
 import UpdateExcelModal from "./UpdateExcelModal";
-import { getWalletGroupByHrId, getHrGroupMemberBalances, toggleHrGroupPause } from "../Dashboard/Service";
+import { getWalletGroupByHrId, getHrGroupMemberBalances } from "../Dashboard/Service";
 import OrdersModal from "./OrdersPage";
 import {
   AiOutlineHistory,
@@ -27,7 +27,6 @@ const EmployeesPage = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showExcelModal, setShowExcelModal] = useState(false);
   const [showOrdersModal, setShowOrdersModal] = useState(false);
-  const [pauseLoading, setPauseLoading] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // Normalize phone numbers
@@ -103,31 +102,6 @@ const EmployeesPage = () => {
   setShowOrdersModal(true);
 };
 
-  // Pause or resume daily wallet loading for this group
-  const handleTogglePause = async () => {
-    if (!group) return;
-    const nextPaused = !group.is_paused;
-    const confirmed = window.confirm(
-      nextPaused
-        ? `Pause wallet loading for "${group.group_name}"?\n\nToday's remaining balances stay active, and from tomorrow daily wallet amounts will NOT load until you resume.`
-        : `Resume wallet loading for "${group.group_name}"?\n\nDaily wallet amounts will load again starting from the next scheduled run.`
-    );
-    if (!confirmed) return;
-
-    setPauseLoading(true);
-    try {
-      const res = await toggleHrGroupPause(groupId, nextPaused, token);
-      setGroup((prev) => (prev ? { ...prev, is_paused: Boolean(res?.is_paused ?? nextPaused) } : prev));
-      alert(res?.message || (nextPaused ? "Wallet loading paused from tomorrow." : "Wallet loading resumed."));
-    } catch (err) {
-      console.error("Failed to toggle pause:", err);
-      alert(err.response?.data?.detail || "Failed to update wallet pause status.");
-    } finally {
-      setPauseLoading(false);
-    }
-  };
-
-
   return (
     <Layout>
       <div className="employees-page-container">
@@ -189,21 +163,6 @@ const EmployeesPage = () => {
 
                       <button className="btn-add" onClick={handleGetOrderHistory}>
                         <AiOutlineHistory size={16} className="btn-icon" /> Order History
-                      </button>
-
-                      <button
-                        className="btn-add"
-                        style={{
-                          backgroundColor: group.is_paused ? "#16a34a" : "#d97706",
-                        }}
-                        onClick={handleTogglePause}
-                        disabled={pauseLoading}
-                      >
-                        {pauseLoading
-                          ? "Updating..."
-                          : group.is_paused
-                          ? "Resume Wallet"
-                          : "Pause Wallet"}
                       </button>
                     </div>
 

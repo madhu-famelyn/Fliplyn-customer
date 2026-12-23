@@ -64,7 +64,12 @@ export default function TokenReceiptPage() {
             <tbody>
               {order.order_details.map((item, idx) => (
                 <tr key={idx}>
-                  <td>{item.name}</td>
+                  <td>
+                    {item.name}
+                    {!item.is_combo && item.description && (
+                      <div style={{ fontSize: "0.8em", color: "#555" }}>{item.description}</div>
+                    )}
+                  </td>
                   <td>{item.quantity}</td>
                   <td>{item.total.toFixed(2)}</td>
                 </tr>

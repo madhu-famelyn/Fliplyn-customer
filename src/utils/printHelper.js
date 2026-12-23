@@ -111,6 +111,23 @@ export const printViaRawBT = (orderDetails) => {
     const price = priceVal.toFixed(2).padStart(10, ' ');
     addText(`${name}${qty}${price}\n`);
 
+    // Item description (wrapped to the 32-column printer width, indented)
+    const description = !item.is_combo && typeof item.description === "string" ? item.description.trim() : "";
+    if (description) {
+      let line = "";
+      description.split(/\s+/).forEach((word) => {
+        const chunks = word.match(/.{1,28}/g) || [];
+        chunks.forEach((chunk) => {
+          if (line && (line + " " + chunk).length > 28) {
+            addText(`  ${line}\n`);
+            line = chunk;
+          } else {
+            line = line ? `${line} ${chunk}` : chunk;
+          }
+        });
+      });
+      if (line) addText(`  ${line}\n`);
+    }
     // Print breakdown of component items in the combo for kitchen preparation
     if (item.is_combo && Array.isArray(item.items_json)) {
       item.items_json.forEach(sub => {

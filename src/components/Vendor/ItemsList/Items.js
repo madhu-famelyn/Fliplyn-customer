@@ -28,6 +28,38 @@ const VendorItemsExact = () => {
 
   const [uploadingId, setUploadingId] = useState(null);
 
+  const [editingDescId, setEditingDescId] = useState(null);
+  const [descDraft, setDescDraft] = useState("");
+  const [savingDesc, setSavingDesc] = useState(false);
+
+  const startEditDescription = (item) => {
+    setEditingDescId(item.id);
+    setDescDraft(item.description || "");
+  };
+
+  const saveDescription = async (itemId) => {
+    try {
+      setSavingDesc(true);
+      const apiBase = process.env.REACT_APP_API_URL || "https://admin-aged-field-2794.fly.dev";
+      const res = await axios.patch(
+        `${apiBase}/items/${itemId}/description`,
+        { description: descDraft.trim() || null },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setItems((prev) =>
+        prev.map((item) =>
+          item.id === itemId ? { ...item, description: res.data?.description ?? null } : item
+        )
+      );
+      setEditingDescId(null);
+    } catch (err) {
+      console.error("Error saving description:", err);
+      alert(err.response?.data?.detail || "Failed to save description. Please try again.");
+    } finally {
+      setSavingDesc(false);
+    }
+  };
+
   /* ---------------- FETCH STALL ---------------- */
   useEffect(() => {
     if (!stallId || !token) return;
@@ -366,6 +398,51 @@ const VendorItemsExact = () => {
                       <p className="vix-item-type">
                         {item.is_veg ? "Veg" : "Non Veg"}
                       </p>
+                      {!item.is_combo && (
+                        editingDescId === item.id ? (
+                          <div className="vix-desc-edit">
+                            <textarea
+                              className="vix-desc-input"
+                              value={descDraft}
+                              maxLength={200}
+                              rows={2}
+                              placeholder="Describe this item (shown to customers and on the token)"
+                              onChange={(e) => setDescDraft(e.target.value)}
+                              autoFocus
+                            />
+                            <div className="vix-desc-actions">
+                              <span className="vix-desc-count">{descDraft.length}/200</span>
+                              <button
+                                type="button"
+                                className="vix-desc-cancel"
+                                onClick={() => setEditingDescId(null)}
+                                disabled={savingDesc}
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="button"
+                                className="vix-desc-save"
+                                onClick={() => saveDescription(item.id)}
+                                disabled={savingDesc}
+                              >
+                                {savingDesc ? "Saving..." : "Save"}
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <p className="vix-item-desc">
+                            {item.description && <span>{item.description} </span>}
+                            <button
+                              type="button"
+                              className="vix-desc-link"
+                              onClick={() => startEditDescription(item)}
+                            >
+                              {item.description ? "✏️ Edit" : "+ Add description"}
+                            </button>
+                          </p>
+                        )
+                      )}
                     </div>
                   </div>
 

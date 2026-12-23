@@ -20,6 +20,8 @@ export default function WalletGroups() {
   const [actionLoading, setActionLoading] = useState(false);
   const [actionMsg, setActionMsg] = useState("");
   const [editingGroup, setEditingGroup] = useState(null);
+  const [pauseChoiceGroup, setPauseChoiceGroup] = useState(null);
+  const [pauseDuration, setPauseDuration] = useState("1");
   const [editForm, setEditForm] = useState({
     is_always_on: true,
     start_date: "",
@@ -131,14 +133,19 @@ export default function WalletGroups() {
 
   const handleTogglePause = async (e, group) => {
     e.stopPropagation();
-    const nextPaused = !group.is_paused;
+    if (!group.is_paused) {
+      setPauseDuration("1");
+      setPauseChoiceGroup(group);
+      return;
+    }
     const confirmed = window.confirm(
-      nextPaused
-        ? `⏸ Pause wallet loading for "${group.group_name}"?\n\nToday's remaining balances will stay active, and from tomorrow daily wallet amounts will NOT load until you resume.`
-        : `▶ Resume wallet loading for "${group.group_name}"?\n\nDaily wallet amounts will load again starting from the next scheduled run.`
+      `▶ Resume wallet loading for "${group.group_name}"?\n\nDaily wallet amounts will load again starting from the next scheduled run.`
     );
     if (!confirmed) return;
+    await applyPause(group, false, null);
+  };
 
+  const applyPause = async (group, nextPaused, pauseDays) => {
     setActionLoading(true);
     setActionMsg("");
     setError("");
@@ -147,7 +154,10 @@ export default function WalletGroups() {
         `${API_BASE_URL}/wallet-group-balance/om/${group.group_id}/pause`,
         {},
         {
-          params: { is_paused: nextPaused },
+          params: {
+            is_paused: nextPaused,
+            ...(nextPaused && pauseDays ? { pause_days: pauseDays } : {}),
+          },
           headers: { Authorization: `Bearer ${token}` },
         }
       );
@@ -160,6 +170,20 @@ export default function WalletGroups() {
       setActionLoading(false);
     }
   };
+
+  const handlePauseOption = async () => {
+    const group = pauseChoiceGroup;
+    setPauseChoiceGroup(null);
+    if (!group) return;
+    await applyPause(group, true, pauseDuration === "always" ? null : Number(pauseDuration));
+  };
+
+  const pauseResumeLabel =
+    pauseDuration === "always"
+      ? "Stays paused until you resume it manually."
+      : `Skips the next ${pauseDuration} wallet load${pauseDuration === "1" ? "" : "s"}. Resumes automatically at midnight on ${new Date(
+          Date.now() + (Number(pauseDuration) + 1) * 86400000
+        ).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}.`;
 
   const handleEditDateRange = (e, group) => {
     e.stopPropagation();
@@ -312,7 +336,11 @@ export default function WalletGroups() {
                   {/* Date range & pause indicator */}
                   <div className="om-wg-date-indicator">
                     {g.is_paused && (
-                      <span className="om-wg-paused-badge">⏸ Paused (Won't load from tomorrow)</span>
+                      <span className="om-wg-paused-badge">
+                        ⏸ {g.pause_until
+                          ? `Resumes ${new Date(new Date(g.pause_until).getTime() + 1000).toLocaleDateString("en-IN", { day: "2-digit", month: "short", timeZone: "Asia/Kolkata" })} 12:00 AM`
+                          : "Paused until resumed manually"}
+                      </span>
                     )}
                     {g.is_always_on ? (
                       <span className="om-wg-always-on">🔄 Always On</span>
@@ -374,7 +402,7 @@ export default function WalletGroups() {
                         title={
                           g.is_paused
                             ? "Resume daily wallet loading for this group"
-                            : "Pause daily wallet loading from tomorrow"
+                            : "Pause daily wallet loading for 1 day, 2 days, or until resumed"
                         }
                       >
                         {g.is_paused ? "▶ Resume" : "⏸ Pause"}
@@ -384,9 +412,9 @@ export default function WalletGroups() {
                         className="om-wg-btn-date"
                         onClick={(e) => handleEditDateRange(e, g)}
                         disabled={actionLoading}
-                        title="Set date range for wallet loading"
+                        title="Set trial dates for wallet loading"
                       >
-                        📅 Dates
+                        📅 Trial Dates
                       </button>
                     </div>
                     <button
@@ -404,10 +432,43 @@ export default function WalletGroups() {
         )}
       </div>
 
+      {pauseChoiceGroup && (
+        <div className="om-wg-modal-overlay" onClick={() => setPauseChoiceGroup(null)}>
+          <div className="om-wg-modal" onClick={(e) => e.stopPropagation()}>
+            <h2 className="om-wg-modal-title">Pause: {pauseChoiceGroup.group_name}</h2>
+            <label className="om-wg-modal-label" htmlFor="om-wg-pause-duration">Pause for</label>
+            <select
+              id="om-wg-pause-duration"
+              className="om-wg-modal-input"
+              value={pauseDuration}
+              onChange={(e) => setPauseDuration(e.target.value)}
+            >
+              {Array.from({ length: 30 }, (_, i) => i + 1).map((d) => (
+                <option key={d} value={String(d)}>
+                  {d} {d === 1 ? "day" : "days"}
+                </option>
+              ))}
+              <option value="always">Always (until I resume it)</option>
+            </select>
+            <p className="om-wg-pause-hint">
+              {pauseResumeLabel} Today's remaining balances stay active.
+            </p>
+            <div className="om-wg-modal-actions">
+              <button type="button" className="om-wg-modal-btn-cancel" onClick={() => setPauseChoiceGroup(null)} disabled={actionLoading}>
+                Cancel
+              </button>
+              <button type="button" className="om-wg-modal-btn-save" onClick={handlePauseOption} disabled={actionLoading}>
+                Pause
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {editingGroup && (
         <div className="om-wg-modal-overlay" onClick={() => setEditingGroup(null)}>
           <div className="om-wg-modal" onClick={(e) => e.stopPropagation()}>
-            <h2 className="om-wg-modal-title">Set Date Range: {editingGroup.group_name}</h2>
+            <h2 className="om-wg-modal-title">Set Trial Dates: {editingGroup.group_name}</h2>
             {error && <div className="om-wg-modal-error">{error}</div>}
 
             <div className="om-wg-modal-section">
@@ -423,7 +484,7 @@ export default function WalletGroups() {
 
             {!editForm.is_always_on && (
               <div className="om-wg-modal-section">
-                <label className="om-wg-modal-label">Start Date</label>
+                <label className="om-wg-modal-label">Trial Start Date</label>
                 <input
                   type="date"
                   className="om-wg-modal-input"
@@ -441,7 +502,7 @@ export default function WalletGroups() {
                   }}
                 />
 
-                <label className="om-wg-modal-label">End Date</label>
+                <label className="om-wg-modal-label">Trial End Date</label>
                 <input
                   type="date"
                   className="om-wg-modal-input"

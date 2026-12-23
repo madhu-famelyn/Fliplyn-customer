@@ -18,9 +18,18 @@ export default function DropdownSettings() {
   const [error, setError] = useState("");
 
   const load = async () => {
-    const [s, d] = await Promise.all([getIncomeSources(token), getOutgoDestinations(token)]);
-    setSources(s);
-    setDests(d);
+    try {
+      const [s, d] = await Promise.all([getIncomeSources(token), getOutgoDestinations(token)]);
+      setSources(s);
+      setDests(d);
+    } catch (err) {
+      if (err.response?.status === 401) {
+        logout();
+        navigate("/", { replace: true });
+        return;
+      }
+      setError(err.response?.data?.detail || "Failed to load dropdown settings");
+    }
   };
 
   useEffect(() => {
